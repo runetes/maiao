@@ -32,6 +32,13 @@
 //	MAIAO_E2E_GITEA_REPO=owner/repo
 //	MAIAO_E2E_GITEA_USER=the account the token belongs to
 //	MAIAO_E2E_GITEA_TOKEN=an access token or password
+//	MAIAO_E2E_GITEA_SSH=1 to review over SSH with the keys of ~/.ssh, which the lost
+//	     push scenarios need
+//
+// Gitea lets a repository's lifecycle scenarios merge into its default branch. A
+// GITEA_TOKEN in the environment is used by maiao before the .netrc: unset it.
+//
+// MAIAO_E2E_BINARY=/path/to/maiao runs the suite against that build instead.
 //
 // MAIAO_E2E_KEEP=1 leaves the pull requests and branches behind for inspection.
 package e2e

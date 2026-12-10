@@ -32,13 +32,18 @@ func TestMain(m *testing.M) {
 	}
 	defer os.RemoveAll(dir)
 
-	maiaoBinary = filepath.Join(dir, "maiao")
-	build := exec.Command("go", "build", "-o", maiaoBinary, "./cmd/maiao")
-	build.Dir = ".." + string(filepath.Separator) + ".."
-	build.Stdout, build.Stderr = os.Stdout, os.Stderr
-	if err := build.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "building maiao: %v\n", err)
-		os.Exit(1)
+	// MAIAO_E2E_BINARY runs the suite against a build other than this tree's, to tell a
+	// defect of an installed release from one still present here.
+	maiaoBinary = env("MAIAO_E2E_BINARY")
+	if maiaoBinary == "" {
+		maiaoBinary = filepath.Join(dir, "maiao")
+		build := exec.Command("go", "build", "-o", maiaoBinary, "./cmd/maiao")
+		build.Dir = ".." + string(filepath.Separator) + ".."
+		build.Stdout, build.Stderr = os.Stdout, os.Stderr
+		if err := build.Run(); err != nil {
+			fmt.Fprintf(os.Stderr, "building maiao: %v\n", err)
+			os.Exit(1)
+		}
 	}
 	os.Exit(m.Run())
 }
@@ -138,6 +143,17 @@ func newStack(t *testing.T, f forge, n int) *stack {
 		t.Fatal(err)
 	}
 
+	// An SSH remote authenticates from ~/.ssh, which the test's own HOME lacks.
+	if strings.HasPrefix(f.RemoteURL(), "git@") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(filepath.Join(home, ".ssh"), filepath.Join(s.home, ".ssh")); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	s.run(dir, "git", "clone", "--quiet", f.CloneURL(), s.dir)
 	// The remote must not carry the credential: maiao derives the API host from it, and
 	// the .netrc above is what authenticates the push.
@@ -199,6 +215,12 @@ func (s *stack) review(label string) (reviewResult, error) {
 		}
 	}
 	s.logf("[%s] git review exited %v; result %+v", label, err, result)
+	// What maiao says about a push the forge missed, which a healthy run never does.
+	for _, line := range strings.Split(stderr.String(), "\n") {
+		if strings.Contains(line, "the forge") {
+			s.logf("[%s] REPAIR: %s", label, line)
+		}
+	}
 	if err != nil {
 		s.logf("[%s] log tail:\n%s", label, tail(stderr.String(), 25))
 	}

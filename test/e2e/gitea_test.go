@@ -62,8 +62,16 @@ func newGiteaForge() (forge, string) {
 	}, ""
 }
 
-func (g *giteaForge) Name() string      { return "gitea" }
-func (g *giteaForge) RemoteURL() string { return "https://" + g.host + "/" + g.slug + ".git" }
+func (g *giteaForge) Name() string { return "gitea" }
+
+// RemoteURL is over SSH when MAIAO_E2E_GITEA_SSH=1, with the keys of the account
+// running the tests: SSH pushes go through maiao's own transport.
+func (g *giteaForge) RemoteURL() string {
+	if env("MAIAO_E2E_GITEA_SSH") == "1" {
+		return "git@" + g.host + ":" + g.slug + ".git"
+	}
+	return "https://" + g.host + "/" + g.slug + ".git"
+}
 func (g *giteaForge) CloneURL() string {
 	return "https://" + url.UserPassword(g.user, g.token).String() + "@" + g.host + "/" + g.slug + ".git"
 }
@@ -126,19 +134,29 @@ func (g *giteaForge) PullRequestsForHead(ctx context.Context, head string) ([]pu
 		State  string `json:"state"`
 		Merged bool   `json:"merged"`
 		Head   struct {
-			Ref string `json:"ref"`
+			Ref   string `json:"ref"`
+			Label string `json:"label"`
 		} `json:"head"`
 		Base struct {
 			Ref string `json:"ref"`
 		} `json:"base"`
 	}
-	path := fmt.Sprintf("/repos/%s/pulls?state=all&limit=50", g.slug)
-	if err := g.do(ctx, http.MethodGet, path, nil, &listed); err != nil {
-		return nil, err
+	all := listed
+	for page := 1; ; page++ {
+		listed = nil
+		path := fmt.Sprintf("/repos/%s/pulls?state=all&limit=50&page=%d", g.slug, page)
+		if err := g.do(ctx, http.MethodGet, path, nil, &listed); err != nil {
+			return nil, err
+		}
+		if len(listed) == 0 {
+			break
+		}
+		all = append(all, listed...)
 	}
 	prs := []pullRequest{}
-	for _, pr := range listed {
-		if pr.Head.Ref != head {
+	for _, pr := range all {
+		// The label keeps the name of a branch Gitea has lost, where ref does not.
+		if pr.Head.Ref != head && pr.Head.Label != head {
 			continue
 		}
 		prs = append(prs, pullRequest{
