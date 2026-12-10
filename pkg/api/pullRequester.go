@@ -30,6 +30,13 @@ type PullRequester interface {
 	BodyFormatter() BodyFormatter
 }
 
+// PushVerifier is implemented by a provider whose forge can take a push into git and
+// never act on it, which leaves the pull request behind its branch for good.
+type PushVerifier interface {
+	// PushRecorded reports whether pr, on the branch head, has caught up with sha.
+	PushRecorded(ctx context.Context, pr *PullRequest, head, sha string) (bool, error)
+}
+
 // PullRequestOptions are the options available to create or update a pull request
 type PullRequestOptions struct {
 	Base             string

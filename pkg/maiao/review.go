@@ -500,6 +500,9 @@ func sendPrs(ctx context.Context, repo lgit.Repository, options ReviewOptions, b
 	}
 
 	result := newResult(changes)
+	if err := resyncMissedPushes(ctx, repo, prAPI, pusher(repo, *pushOpts, endpoint.Host), changes); err != nil {
+		return result, err
+	}
 	if len(changes) > 1 {
 		result.StackID = registerNativeStack(ctx, prAPI, options, changes)
 	}
