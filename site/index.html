@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>maiao: one stacked pull request per commit</title>
+  <meta name="description" content="git review turns each commit on your branch into its own pull request, stacked on the one below, on GitHub, GitLab, Gitea, Forgejo, Bitbucket Cloud and Cursor Origin.">
+  <meta name="theme-color" content="#1f9f74">
+  <link rel="canonical" href="https://maiao.runetes.dev/">
+  <link rel="icon" href="https://runetes.dev/assets/rune.svg" type="image/svg+xml">
+  <link rel="preload" href="https://runetes.dev/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="https://runetes.dev/assets/fonts.css">
+  <link rel="stylesheet" href="https://runetes.dev/assets/style.css">
+  <link rel="stylesheet" href="https://runetes.dev/assets/docs.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="maiao: one stacked pull request per commit">
+  <meta property="og:description" content="git review turns each commit on your branch into its own stacked pull request.">
+  <meta property="og:url" content="https://maiao.runetes.dev/">
+  <meta property="og:image" content="https://runetes.dev/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="https://runetes.dev/" aria-label="Runetes home">
+        <img src="https://runetes.dev/assets/rune.svg" alt="" width="24" height="24">
+        Runetes
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="https://runetes.dev/#writing">Writing</a>
+        <a href="https://runetes.dev/#open-source">Open source</a>
+      </nav>
+      <a class="button small" href="https://github.com/runetes/maiao">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="docs-hero">
+      <div class="wrap">
+        <div>
+          <h1>maiao</h1>
+          <p class="lede"><code>git review</code> opens one pull request per commit and stacks each on the one below. For people who want small reviews without managing a branch per change.</p>
+          <div class="actions">
+            <a class="button primary" href="#start">Get started</a>
+            <a class="button" href="https://github.com/runetes/maiao">View the source</a>
+          </div>
+          <p class="origin">A community fork of <a href="https://github.com/adevinta/maiao">adevinta/maiao</a>, maintained by Runetes. MIT licence.</p>
+        </div>
+        <figure class="terminal">
+          <figcaption>three commits become three pull requests</figcaption>
+<pre><span class="prompt">$ </span>git log --oneline origin/main..
+9f1c2ab Add admin endpoints
+4d7e0c1 Add authorization middleware
+a83b5f9 Add user authentication
+<span class="prompt">$ </span>git review
+created PR https://github.com/o/r/pull/101
+created PR https://github.com/o/r/pull/102
+created PR https://github.com/o/r/pull/103
+<span class="note"># 101 targets main, 102 targets 101,</span>
+<span class="note"># 103 targets 102</span></pre>
+        </figure>
+      </div>
+    </section>
+
+    <div class="wrap docs">
+      <nav class="toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <ol>
+          <li><a href="#why">Why it exists</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#start">Get started</a></li>
+          <li><a href="#daily">Daily workflow</a></li>
+          <li><a href="#forges">Forges and sign-in</a></li>
+          <li><a href="#configure">Configure</a></li>
+          <li><a href="#troubleshoot">Troubleshoot</a></li>
+          <li><a href="#limits">Limits and contributing</a></li>
+        </ol>
+      </nav>
+
+      <article class="doc">
+        <section id="why">
+          <h2>Why it exists</h2>
+          <p>A reviewer can follow a 50-line commit. A pull request holding eight commits gets skimmed. Splitting it by hand means one branch per step, each rebased and retargeted every time an earlier one changes or merges.</p>
+          <p>maiao keeps your work as a plain series of commits, on one local branch, and derives the pull requests from it. This is Gerrit's model of review, applied to GitHub, GitLab, Gitea, Forgejo, Bitbucket Cloud and Cursor Origin.</p>
+        </section>
+
+        <section id="how">
+          <h2>How it works</h2>
+          <p>A <code>Change-Id:</code> line in each commit message, added by Gerrit's <code>commit-msg</code> hook, says which pull request a commit belongs to. It stays the same through rebases and amends, while the commit SHA does not.</p>
+          <ol class="steps">
+            <li><strong>Fetch.</strong> <code>git review</code> fetches the remote and compares your <code>HEAD</code> with the target branch.</li>
+            <li><strong>Rebase if needed.</strong> If the target moved, a commit lacks a <code>Change-Id</code> or a <code>fixup!</code> commit is out of place, maiao runs <code>git rebase</code> on your local branch. Commits already merged, recognised by their <code>Change-Id</code>, are dropped.</li>
+            <li><strong>Protect reordered reviews.</strong> A pull request whose base is about to change is first pointed at the target branch, so the push cannot close it as merged.</li>
+            <li><strong>Push.</strong> Each change is force-pushed to <code>maiao.&lt;Change-Id&gt;</code>, all in one push.</li>
+            <li><strong>Open or update.</strong> Each pull request is created or reused, based on the branch below it. Its title gets a <code>[need #101]</code> prefix when it depends on another, and its description lists the parent and following changes.</li>
+          </ol>
+          <p>Never commit on a <code>maiao.*</code> branch: the next run overwrites it. The internals are in <a href="https://github.com/runetes/maiao/blob/main/docs/how-does-it-work.md">How does it work</a>.</p>
+        </section>
+
+        <section id="start">
+          <h2>Get started</h2>
+          <p>You need <code>git</code> and a token for your forge (see <a href="#forges">Forges and sign-in</a>). The binary must be on your <code>PATH</code> under the name <code>git-review</code>, which is what makes <code>git review</code> work.</p>
+
+          <h3>Homebrew (macOS and Linux)</h3>
+          <p>The formula lives in the project repository and builds from source. It conflicts with the OpenStack <code>git-review</code> formula.</p>
+<pre><code><span class="prompt">$ </span>brew tap runetes/maiao https://github.com/runetes/maiao.git
+<span class="prompt">$ </span>brew install maiao</code></pre>
+          <p>Coming from the Adevinta tap, switch it:</p>
+<pre><code><span class="prompt">$ </span>brew untap adevinta/maiao
+<span class="prompt">$ </span>brew tap runetes/maiao https://github.com/runetes/maiao.git
+<span class="prompt">$ </span>brew reinstall maiao</code></pre>
+
+          <h3>Release binary</h3>
+          <p><a href="https://github.com/runetes/maiao/releases">Releases</a> carry these files, each with a <code>.sha256sum</code>:</p>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">System</th><th scope="col">File names</th></tr></thead>
+              <tbody>
+                <tr><td>macOS</td><td><code>git-review-Darwin-arm64</code>, <code>git-review-Darwin-amd64</code></td></tr>
+                <tr><td>Linux</td><td><code>git-review-Linux-</code> followed by <code>amd64</code>, <code>arm64</code>, <code>arm</code> or <code>386</code></td></tr>
+                <tr><td>Windows</td><td><code>git-review-windows-</code> followed by <code>amd64</code>, <code>arm64</code> or <code>386</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>For Linux on x86-64 (change the file name for other systems):</p>
+<pre><code><span class="prompt">$ </span>curl -fLO https://github.com/runetes/maiao/releases/latest/download/git-review-Linux-amd64
+<span class="prompt">$ </span>curl -fLO https://github.com/runetes/maiao/releases/latest/download/git-review-Linux-amd64.sha256sum
+<span class="prompt">$ </span>cat git-review-Linux-amd64.sha256sum
+<span class="prompt">$ </span>sha256sum git-review-Linux-amd64   <span class="note"># macOS: shasum -a 256</span>
+<span class="prompt">$ </span>sudo install -m 0755 git-review-Linux-amd64 /usr/local/bin/git-review</code></pre>
+          <p>The two hashes must match. A macOS binary downloaded through a browser is quarantined; remove the flag with <code>xattr -d com.apple.quarantine /usr/local/bin/git-review</code>. On Windows, rename the file to <code>git-review.exe</code> and put its folder on your <code>PATH</code>.</p>
+
+          <h3>Go</h3>
+          <p>Release tags are named <code>maiao-vX.Y.Z</code>, which Go does not read as versions, so <code>@latest</code> builds the tip of <code>main</code>. The binary is called <code>maiao</code> (rename it) and reports version <code>1.2.3-dev</code>.</p>
+<pre><code><span class="prompt">$ </span>go install github.com/runetes/maiao/cmd/maiao@latest
+<span class="prompt">$ </span>mv "$(go env GOPATH)/bin/maiao" "$(go env GOPATH)/bin/git-review"</code></pre>
+          <p>From a clone, <code>go build -o git-review ./cmd/maiao</code> does the same. On macOS, keep cgo enabled or the binary has no Keychain support.</p>
+
+          <h3>Your first review</h3>
+          <p>Install the hook once for every repository, set a token, and check the install:</p>
+<pre><code><span class="prompt">$ </span>git review version
+<span class="prompt">$ </span>git review install --global
+<span class="prompt">$ </span>export GITHUB_TOKEN=ghp_...</code></pre>
+          <p><code>--global</code> sets <code>init.templateDir</code> and <code>maiao.autoInstallHook</code>, so new and existing repositories get the hook. Plain <code>git review install</code> covers the current repository only. An existing clone gets the global hook on its first <code>git review</code>, so install it there before your first commit. In a clone whose <code>origin</code> is on your forge:</p>
+<pre><code><span class="prompt">$ </span>git review install
+<span class="prompt">$ </span>git switch -c auth
+<span class="prompt">$ </span>git commit -am "Add user authentication"
+<span class="prompt">$ </span>git log -1 --format=%B   <span class="note"># must end with a Change-Id: line</span>
+<span class="prompt">$ </span>git review main</code></pre>
+          <p>maiao prints <code>created PR</code> and the URL. <code>main</code> is the target branch; leave it out to use the forge's default. A feature branch is optional: commits made directly on <code>main</code> are reviewed too.</p>
+          <p>Commits made before the hook was installed get a <code>Change-Id</code> during the rebase that <code>git review</code> runs.</p>
+        </section>
+
+        <section id="daily">
+          <h2>Daily workflow</h2>
+          <p>Commit or stash unrelated edits before running <code>git review</code>: when it needs to rebase, git refuses a dirty tree.</p>
+
+          <h3>Answer review comments</h3>
+          <p>To change the top commit, amend it. To change an earlier one, add a fixup and let maiao put it in place:</p>
+<pre><code><span class="prompt">$ </span>git commit --amend                 <span class="note"># top commit</span>
+<span class="prompt">$ </span>git commit --fixup a83b5f9         <span class="note"># any earlier commit</span>
+<span class="prompt">$ </span>git review</code></pre>
+          <p>Fixups are matched to their target by commit title. maiao moves each one directly after its target and keeps it as a separate commit, so the pull request shows both. Squash them before merging if your history should stay one commit per change:</p>
+<pre><code><span class="prompt">$ </span>git -c sequence.editor=true rebase -i --autosquash origin/main
+<span class="prompt">$ </span>git review</code></pre>
+          <p>Keep the <code>Change-Id</code> line when you amend. <code>--amend -m</code> or <code>-F</code> replaces the whole message, the hook issues a new ID, and you get a second pull request.</p>
+
+          <h3>After a merge</h3>
+          <p>Run <code>git review</code> again. It rebases onto the target, drops the merged commit and retargets the next pull request. When every change has merged it prints <code>nothing to review</code> and leaves your branch as it was; update it with <code>git pull --rebase</code>.</p>
+          <div class="aside"><p>Merge detection reads the <code>Change-Id</code> line in the commits on the target branch. If your forge's squash settings write a commit message without it, maiao cannot tell the change merged.</p></div>
+
+          <h3>Reorder or drop a change</h3>
+          <p>Reorder with <code>git rebase -i</code>, then <code>git review</code>; existing pull requests move with their commits.</p>
+          <p>maiao never closes a pull request or deletes a branch. After you drop a commit, note its <code>Change-Id</code>, then close the pull request and delete <code>maiao.&lt;Change-Id&gt;</code> yourself.</p>
+
+          <h3>Flags</h3>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Flag</th><th scope="col">What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>-w</code>, <code>--work-in-progress</code></td><td>Open new pull requests as drafts. A title starting <code>WIP:</code> or <code>Draft:</code> does the same.</td></tr>
+                <tr><td><code>-W</code>, <code>--ready</code></td><td>Take reviews out of draft.</td></tr>
+                <tr><td><code>-R</code>, <code>--no-rebase</code></td><td>Do not rebase. Every commit must already have a <code>Change-Id</code>.</td></tr>
+                <tr><td><code>-t</code>, <code>--topic</code></td><td>Add a topic and a search link to descriptions, to tie changes across repositories.</td></tr>
+                <tr><td><code>--remote</code></td><td>Remote to use. Default: <code>origin</code>, or the tracking remote of a target branch you name.</td></tr>
+                <tr><td><code>-C</code>, <code>--path</code></td><td>Repository path. Default: <code>.</code></td></tr>
+                <tr><td><code>--json</code></td><td>Print the result as JSON on stdout.</td></tr>
+                <tr><td><code>--batch</code></td><td>Never prompt. Default: on when stdin is not a terminal.</td></tr>
+                <tr><td><code>--trust-new-ssh-hosts</code></td><td>Accept an unknown SSH host key. Never a changed one. Default: off.</td></tr>
+                <tr><td><code>-v</code>, <code>--verbose</code></td><td>Log level 0 to 5. Default: 0.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Use <code>git review -h</code> for help. <code>git review --help</code> makes git look for a manual page instead.</p>
+
+          <h3>CI, scripts and coding agents</h3>
+          <p>Progress, prompts and errors go to stderr. With <code>--json</code>, stdout holds a <code>changes</code> list (<code>change_id</code>, <code>branch</code>, <code>url</code>, <code>id</code>, <code>status</code>), plus <code>error</code> when the run failed, so you can see what was created before the failure. The schema is in <a href="https://github.com/runetes/maiao/blob/main/docs/getting-started.md">Getting started</a>. Exit statuses are listed under <a href="#troubleshoot">Troubleshoot</a>.</p>
+          <p>The binary ships a skill that teaches coding agents this workflow. Install it for every agent found on your machine, or from Claude Code's plugin marketplace:</p>
+<pre><code><span class="prompt">$ </span>git review install --skill
+<span class="prompt">&gt; </span>/plugin marketplace add runetes/maiao
+<span class="prompt">&gt; </span>/plugin install maiao@maiao</code></pre>
+          <p><code>--harness cursor</code> (or another name from <code>git review install -h</code>) limits the first command to one agent; a directory argument writes the skill there. Reinstall it after upgrading maiao.</p>
+        </section>
+
+        <section id="forges">
+          <h2>Forges and sign-in</h2>
+          <p>These hosts are recognised from the remote URL: <code>github.com</code>, <code>gitlab.com</code>, <code>codeberg.org</code> (Forgejo), <code>bitbucket.org</code> and <code>origin.cursor.com</code>. For any other host maiao asks once and saves the answer in the repository. To answer for all repositories:</p>
+<pre><code><span class="prompt">$ </span>git config --global maiao.provider gitea
+<span class="note"># github, gitlab, gitea, forgejo, bitbucket or origin</span></code></pre>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Forge</th><th scope="col">Token variable</th><th scope="col">Token needs</th><th scope="col">Draft</th><th scope="col">Native stacks</th></tr></thead>
+              <tbody>
+                <tr><td>GitHub and Enterprise</td><td><code>GITHUB_TOKEN</code></td><td><code>repo</code> scope</td><td>Draft pull request</td><td>Registered when available</td></tr>
+                <tr><td>GitLab</td><td><code>GITLAB_TOKEN</code></td><td><code>api</code> scope</td><td><code>Draft:</code> title</td><td>Detected by GitLab from target branches</td></tr>
+                <tr><td>Gitea</td><td><code>GITEA_TOKEN</code></td><td>Access token</td><td><code>WIP:</code> title</td><td>No</td></tr>
+                <tr><td>Forgejo, Codeberg</td><td><code>FORGEJO_TOKEN</code></td><td>Access token</td><td><code>WIP:</code> title</td><td>No</td></tr>
+                <tr><td>Bitbucket Cloud</td><td><code>BITBUCKET_USERNAME</code> and <code>BITBUCKET_TOKEN</code></td><td>Repository and pull request read and write</td><td>Not supported</td><td>No</td></tr>
+                <tr><td>Cursor Origin (beta)</td><td><code>ORIGIN_TOKEN</code></td><td>Or run <code>origin auth login</code></td><td>Draft pull request</td><td>Through the parent pull request number</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Where credentials come from</h3>
+          <p>The first source that answers wins:</p>
+          <ol class="steps">
+            <li><strong>Environment.</strong> The variable in the table above.</li>
+            <li><strong>Netrc.</strong> <code>$HOME/.netrc</code>.</li>
+            <li><strong>Git.</strong> Your credential helpers, through <code>git credential fill</code>.</li>
+            <li><strong>Password manager.</strong> Keychain, secret-service, KWallet, pass or Windows Credential Manager. maiao asks once and stores the answer.</li>
+          </ol>
+          <div class="aside"><p>For <code>github.com</code>, API calls look up <code>api.github.com</code>, while git over HTTPS looks up <code>github.com</code>. In <code>.netrc</code>, add both entries; <code>machine github.com</code> alone does not authenticate the API.</p></div>
+<pre><code>machine api.github.com
+  login your-username
+  password ghp_...
+machine github.com
+  login your-username
+  password ghp_...</code></pre>
+          <p>Other forges use the remote's host name for both. On Gitea and Forgejo an entry with a <code>login</code> is sent as basic auth.</p>
+          <p>Bitbucket credentials are sent as basic auth. Atlassian's app password page now redirects to <a href="https://support.atlassian.com/bitbucket-cloud/docs/using-api-tokens/">API tokens</a>, which take your account email as the username for the API. git over HTTPS expects a different username there, so use an SSH remote with an API token.</p>
+
+          <h3>SSH remotes</h3>
+          <p>maiao reads <code>~/.ssh/config</code>, including <code>IdentityFile</code>. If the file uses an option its reader lacks, such as <code>ProxyJump</code> or <code>ForwardAgent</code> (even under <code>Host *</code>), it falls back to the SSH agent. A token is still needed for the forge's API.</p>
+          <p>In CI, record host keys when you build the image, for example <code>ssh-keyscan github.com &gt;&gt; ~/.ssh/known_hosts</code>, and verify them against the forge's published fingerprints.</p>
+        </section>
+
+        <section id="configure">
+          <h2>Configure</h2>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Git config key</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>maiao.provider</code></td><td>unset</td><td>Forge type for hosts that are not recognised. Any scope.</td></tr>
+                <tr><td><code>maiao.autoInstallHook</code></td><td>unset</td><td><code>true</code> installs the hook without asking. Set by <code>install --global</code>.</td></tr>
+                <tr><td><code>maiao.keyring</code></td><td><code>auto</code></td><td><code>auto</code> uses a password manager if there is one. <code>enabled</code> falls back to an encrypted file store in <code>~/.maiao/keyring</code>. <code>disabled</code> never uses one.</td></tr>
+                <tr><td><code>maiao.useNativeStack</code></td><td><code>auto</code></td><td><code>true</code> warns when GitHub stacks are unavailable; <code>false</code> never touches stacks. Set it in the repository: a global value is not read.</td></tr>
+                <tr><td><code>maiao.stackApiAvailable</code>, <code>maiao.stackApiCheckedAt</code></td><td>written by maiao</td><td>Cache of the stack API probe, reused for 24 hours.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The environment variable <code>MAIAO_TRUST_NEW_SSH_HOSTS=1</code> is the same as <code>--trust-new-ssh-hosts</code>.</p>
+
+          <h3>Repositories that already have a commit-msg hook</h3>
+          <p>Hooks from husky, lefthook or pre-commit are kept. maiao writes its own as <code>maiao-commit-msg</code> beside them and offers to add one line to yours so both run. Without a terminal it prints that line and exits with status 4. <code>git review install --force</code> replaces your hook instead. Details are in <a href="https://github.com/runetes/maiao/blob/main/docs/getting-started.md">Getting started</a>.</p>
+        </section>
+
+        <section id="troubleshoot">
+          <h2>Troubleshoot</h2>
+          <p>Add <code>-v 4</code> to see debug logs, including which password manager was opened.</p>
+          <h3>Exit statuses</h3>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Status</th><th scope="col">Meaning</th><th scope="col">What to do</th></tr></thead>
+              <tbody>
+                <tr><td>0</td><td>Done, including nothing to review</td><td>Nothing.</td></tr>
+                <tr><td>1</td><td>Any other failure</td><td>Read stderr.</td></tr>
+                <tr><td>2</td><td>No usable credentials, or rejected</td><td>Provide a valid token; see <a href="#forges">sign-in</a>.</td></tr>
+                <tr><td>3</td><td>The rebase stopped</td><td>Resolve, <code>git add</code>, <code>git rebase --continue</code>. That finishes the review. Do not rerun <code>git review</code>.</td></tr>
+                <tr><td>4</td><td>A question could not be asked</td><td>Apply the setting named in the message.</td></tr>
+                <tr><td>5</td><td>SSH host key changed</td><td>Verify the new key with your provider, then <code>ssh-keygen -R HOST -f ~/.ssh/known_hosts</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Messages and symptoms</h3>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">You see</th><th scope="col">Cause and fix</th></tr></thead>
+              <tbody>
+                <tr><td>Commits have no <code>Change-Id</code></td><td>Run <code>git review install</code>. Check where git looks with <code>git rev-parse --git-path hooks/commit-msg</code>; <code>core.hooksPath</code> moves it.</td></tr>
+                <tr><td><code>unable to find token for api.github.com</code></td><td>Set <code>GITHUB_TOKEN</code>, or add the <code>api.github.com</code> netrc entry.</td></tr>
+                <tr><td><code>unmatched fixups</code></td><td>A <code>fixup!</code> title matches no commit in the stack. Recreate it with the right SHA.</td></tr>
+                <tr><td><code>merge commits are not supported</code></td><td>Replace merges with <code>git rebase origin/main</code>.</td></tr>
+                <tr><td><code>multiple URLs not supported</code></td><td>Leave one URL on the remote: <code>git remote set-url origin URL</code>.</td></tr>
+                <tr><td><code>reference not found</code></td><td>Name the target (<code>git review main</code>) or run <code>git remote set-head origin --auto</code>.</td></tr>
+                <tr><td>A second pull request for the same change</td><td>Its <code>Change-Id</code> changed. Restore the old line in the last paragraph of the message, next to other trailers.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="limits">
+          <h2>Limits and contributing</h2>
+          <ul>
+            <li>Titles and descriptions are rewritten from the commit message on every run. Edit the commit, not the web page.</li>
+            <li>Lines shaped like <code>Word: text</code> in a commit body, such as <code>Note: careful here</code>, are treated as trailers and left out of the description.</li>
+            <li>Only linear history: no merge commits.</li>
+            <li>The forge API is called at <code>https://</code> plus the remote's host name. Except on GitLab, which allows subgroups, the repository path must be <code>owner/repo</code>.</li>
+            <li>A pull request the forge marked merged cannot be reopened; maiao opens a new one. Bitbucket cannot reopen closed ones either.</li>
+            <li>If <code>init.defaultBranch</code> is set in a repository's own config, it overrides the forge's default branch. Name the target to be explicit.</li>
+            <li>Cursor Origin support is beta.</li>
+          </ul>
+          <h3>Develop and contribute</h3>
+<pre><code><span class="prompt">$ </span>git clone https://github.com/runetes/maiao.git
+<span class="prompt">$ </span>cd maiao
+<span class="prompt">$ </span>go test ./...
+<span class="prompt">$ </span>go build -o git-review ./cmd/maiao</code></pre>
+          <p>The license test reads pkg.go.dev and one example calls the GitHub API, so both need network access and the second a token. If you ran <code>git review install --global</code>, run the tests as <code>GIT_CONFIG_GLOBAL=/dev/null go test ./...</code>, or the hook adds IDs to the test repositories and a test fails.</p>
+          <p>Contributions are accepted under the <a href="https://github.com/runetes/maiao/blob/main/LICENSE">MIT licence</a>, as <a href="https://github.com/runetes/maiao/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> states. Report bugs in <a href="https://github.com/runetes/maiao/issues">the issue tracker</a>.</p>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <img src="https://runetes.dev/assets/rune.svg" alt="" width="32" height="32">
+        <p>Runetes comes from <b>ᚱ</b> Raidho, the rune of the journey, and <i>-netes</i>, for the platforms we ran.</p>
+      </div>
+      <ul>
+        <li><a href="https://runetes.dev/">runetes.dev</a></li>
+        <li><a href="https://github.com/runetes/maiao/issues">Report an issue</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>
