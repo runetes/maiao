@@ -149,6 +149,21 @@ file from the one maiao reads.
 Your `~/.ssh/config` probably has an option maiao cannot read. See
 [SSH remotes](providers.md#ssh-remotes).
 
+## A pull request that stopped updating (Gitea, Forgejo)
+
+A forge can receive a push and never process it, after a dropped connection, a server
+restart, or a client that hangs up before the server has finished: the pull request
+stays on an old commit, shows its branch as deleted, or `git review` fails with
+`409 pull request already exists`. Run `git review` again from the same commits. maiao
+notices and pushes the branch again, keeping the pull request and its conversation. It
+says so:
+
+```
+<url> was not updated by the forge after the push, pushing it again
+```
+
+Checks on the pull request may start twice when this happens.
+
 ## Other messages
 
 | Message | Cause and fix |
