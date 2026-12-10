@@ -16,7 +16,8 @@ DEST="$(cd "$(dirname "$0")/.." && pwd)/pkg/gerrit/commit-msg.sh"
 ref="${1:-master}"
 
 echo "Fetching commit-msg hook from ${REPO}@${ref}..."
-content="$(gh api "repos/${REPO}/contents/${HOOK_PATH}" -f ref="${ref}" --jq '.content' | base64 -d)"
+# ref goes in the URL: gh api sends a POST as soon as it is given a field.
+content="$(gh api "repos/${REPO}/contents/${HOOK_PATH}?ref=${ref}" --jq '.content' | base64 -d)"
 
 if [ -z "${content}" ]; then
   echo "Error: failed to fetch the hook content." >&2
