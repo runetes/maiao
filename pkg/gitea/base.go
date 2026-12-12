@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/runetes/maiao/pkg/api"
 	"github.com/runetes/maiao/pkg/log"
@@ -472,13 +473,36 @@ func (b *BaseClient) doJSON(ctx context.Context, method, reqURL string, body int
 	if err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, method, reqURL, strings.NewReader(string(jsonBody)))
-	if err != nil {
-		return nil, err
+	for attempt := 1; ; attempt++ {
+		req, err := http.NewRequestWithContext(ctx, method, reqURL, strings.NewReader(string(jsonBody)))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := b.HTTPClient.Do(req)
+		// Only an edit is sent again: it says what the pull request should be, so
+		// sending it twice does no harm.
+		if err != nil || method != http.MethodPatch || resp.StatusCode < 500 || attempt >= editAttempts {
+			return resp, err
+		}
+		resp.Body.Close()
+		log.ForContext(ctx).WithField("status", resp.Status).Debug("the server failed to edit the pull request, sending the edit again")
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(time.Duration(attempt) * retryDelay):
+		}
 	}
-	req.Header.Set("Content-Type", "application/json")
-	return b.HTTPClient.Do(req)
 }
+
+// editAttempts bounds how often an edit failing with a server error is sent. Gitea
+// answers 500 when its processing of a push deadlocks in the database with an edit
+// made just after it, observed on 28.4.0 with PostgreSQL.
+const editAttempts = 4
+
+// retryDelay is the first wait before an edit is sent again, growing with each
+// attempt. A variable for the tests.
+var retryDelay = time.Second
 
 func (b *BaseClient) doRequest(ctx context.Context, method, reqURL string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, reqURL, nil)
