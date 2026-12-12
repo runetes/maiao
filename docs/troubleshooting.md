@@ -147,17 +147,17 @@ file from the one maiao reads.
 Your `~/.ssh/config` probably has an option maiao cannot read. See
 [SSH remotes](providers.md#ssh-remotes).
 
-## `git review` waits after pushing over SSH
+## `git review` waits after pushing
 
-Over SSH, Maiao waits for your forge to end the push, as `git push` does. A forge
-accepts the branches first and then records them, and hanging up in between would leave
-a branch that its web interface and API do not know about.
+Over SSH and HTTP(S), Maiao waits for your forge to end the push, as `git push` does. A
+forge accepts the branches first and then records them, and hanging up in between could
+leave a branch that its web interface and API do not know about.
 
 If the server has not ended the push after 5 minutes, Maiao stops waiting, prints a
 warning and carries on: the branches are pushed. It prints a warning too when the
 server reports the push successful and then ends it with an error. In both cases, check
 that the forge shows the branches and that the pull requests point at your latest
-commits. Run `git review -v 4` to see what the server printed.
+commits. Over SSH, run `git review -v 4` to see what the server printed.
 
 ## Other messages
 
