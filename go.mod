@@ -1,9 +1,14 @@
 module github.com/runetes/maiao
 
-go 1.26.7
+go 1.27
 
 require (
 	github.com/99designs/keyring v1.2.2
+	// Unfortunately, there is no way, with the REST API to mark a PR as ready.
+	// see https://docs.github.com/en/rest/pulls/pulls?apiVersion=2022-11-28#update-a-pull-request
+	// Instead, we must use the graphQL client and in particular, for which there is a dedicated function in
+	// the official GitHub CLI client.
+	github.com/cli/go-gh/v2 v2.17.1
 	github.com/go-git/go-git/v5 v5.19.4
 	github.com/google/go-github/v90 v90.0.0
 	github.com/google/uuid v1.6.0
@@ -11,6 +16,7 @@ require (
 	github.com/jdxcode/netrc v1.0.0
 	github.com/manifoldco/promptui v0.9.0
 	github.com/pkg/errors v0.9.1
+	github.com/shurcooL/githubv4 v0.0.0-20230704064427-599ae7bbf278
 	github.com/sirupsen/logrus v1.10.2
 	github.com/spf13/afero v1.16.0
 	github.com/spf13/cobra v1.10.2
@@ -20,15 +26,6 @@ require (
 	golang.org/x/mod v0.43.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/term v0.48.0
-)
-
-require (
-	// Unfortunately, there is no way, with the REST API to mark a PR as ready.
-	// see https://docs.github.com/en/rest/pulls/pulls?apiVersion=2022-11-28#update-a-pull-request
-	// Instead, we must use the graphQL client and in particular, for which there is a dedicated function in
-	// the official GitHub CLI client.
-	github.com/cli/go-gh/v2 v2.17.0
-	github.com/shurcooL/githubv4 v0.0.0-20230704064427-599ae7bbf278
 )
 
 require (
@@ -65,7 +62,7 @@ require (
 	github.com/kennygrant/sanitize v1.2.4 // indirect
 	github.com/kevinburke/ssh_config v1.2.0 // indirect
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
-	github.com/mattn/go-isatty v0.0.20 // indirect
+	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mtibben/percent v0.2.1 // indirect
 	github.com/muesli/termenv v0.16.0 // indirect
 	github.com/pjbgf/sha1cd v0.8.0 // indirect
