@@ -159,6 +159,20 @@ server reports the push successful and then ends it with an error. In both cases
 that the forge shows the branches and that the pull requests point at your latest
 commits. Over SSH, run `git review -v 4` to see what the server printed.
 
+## A pull request that stopped updating (Gitea, Forgejo)
+
+A forge can receive a push and never process it: the pull request stays on an old
+commit, shows its branch as deleted, or `git review` fails with
+`409 pull request already exists`. maiao up to 1.8.1 caused this over SSH;
+**upgrade, then run `git review` again** from the same commits. maiao notices
+and pushes the branch again, keeping the pull request and its conversation. It says so:
+
+```
+<url> was not updated by the forge after the push, pushing it again
+```
+
+Checks on the pull request may start twice when this happens.
+
 ## Other messages
 
 | Message | Cause and fix |
