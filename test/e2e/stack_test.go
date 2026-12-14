@@ -207,11 +207,12 @@ func (s *stack) review(label string) (reviewResult, error) {
 
 // env is the environment every command in the fixture runs with.
 //
-// HOME is the test's own, so the .netrc maiao authenticates from is this one and not
-// the developer's, and the terminal prompt is off so a missing credential fails
-// instead of hanging on a password prompt no one can answer.
+// Use the fixture's .netrc, not the developer's GitHub CLI credentials. The
+// terminal prompt is off so a missing credential fails instead of hanging.
 func (s *stack) env() []string {
-	return append(os.Environ(), "HOME="+s.home, "GIT_TERMINAL_PROMPT=0")
+	return append(os.Environ(), "HOME="+s.home, "GIT_TERMINAL_PROMPT=0",
+		"GH_CONFIG_DIR="+filepath.Join(s.home, "gh"),
+		"GH_TOKEN=", "GITHUB_TOKEN=", "GH_ENTERPRISE_TOKEN=", "GITHUB_ENTERPRISE_TOKEN=")
 }
 
 // run executes a command in dir and returns its output, failing the test — with every
