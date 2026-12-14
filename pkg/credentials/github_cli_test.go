@@ -1,6 +1,7 @@
 package credentials
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
@@ -11,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/runetes/maiao/pkg/log"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -41,6 +44,38 @@ func TestGitHubCLIUsesCurrentTokenForHost(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestGitHubCLILogsOutcomeWithoutToken(t *testing.T) {
+	previousRun := run
+	previousOut, previousLevel := log.Logger.Out, log.Logger.GetLevel()
+	t.Cleanup(func() {
+		run = previousRun
+		log.Logger.SetOutput(previousOut)
+		log.Logger.SetLevel(previousLevel)
+	})
+
+	logs := &bytes.Buffer{}
+	log.Logger.SetOutput(logs)
+	log.Logger.SetLevel(logrus.DebugLevel)
+
+	const token = "github-token-not-for-logs"
+	run = func(runOpts) (string, error) { return token, nil }
+	getter := &GitHubCLI{}
+	_, err := getter.CredentialForHost("api.github.com")
+	require.NoError(t, err)
+	assert.Contains(t, logs.String(), "running gh auth token")
+	assert.Contains(t, logs.String(), "host=github.com")
+	assert.Contains(t, logs.String(), "using GitHub CLI token")
+	assert.NotContains(t, logs.String(), token)
+
+	logs.Reset()
+	run = func(runOpts) (string, error) { return token, errors.New("exit status 1") }
+	_, err = getter.CredentialForHost("github.com")
+	require.Error(t, err)
+	assert.Contains(t, logs.String(), "gh auth token failed; trying next credential source")
+	assert.Contains(t, logs.String(), "exit status 1")
+	assert.NotContains(t, logs.String(), token)
 }
 
 func TestGitHubCLICredentialPrecedence(t *testing.T) {
