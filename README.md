@@ -77,7 +77,7 @@ For a repository on GitHub that you already cloned:
 
 ```bash
 git review install --global          # add the commit-msg hook everywhere
-export GITHUB_TOKEN=ghp_...          # a token with the repo scope
+gh auth login --hostname github.com  # or set GITHUB_TOKEN with the repo scope
 
 git switch -c my-feature
 git commit -am "First change"

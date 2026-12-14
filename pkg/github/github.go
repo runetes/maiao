@@ -54,8 +54,7 @@ func NewGraphQLClient(httpClient *http.Client, domain string) (*api.GraphQLClien
 // When requesting a client for a different host than github.com,
 // a client for github enterprise is considered
 //
-// Credentials are even taken from GITHUB_TOKEN environment variable or
-// from your ~/.netrc file
+// The HTTP client supplies credentials (see NewHTTPClientForDomain).
 func NewClient(httpClient *http.Client, domain string) (*github.Client, error) {
 	opts := []github.ClientOptionsFunc{
 		github.WithHTTPClient(httpClient),

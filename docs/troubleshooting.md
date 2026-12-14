@@ -119,8 +119,10 @@ The old ID is the part after `maiao.` in the first pull request's source branch.
 
 Exit status 2.
 
-- Export the forge's variable, or check the `.netrc` machine name. GitHub.com
-  needs [`api.github.com`](providers.md#github-and-github-enterprise).
+- For GitHub, check `gh auth status --hostname github.com` (or use your Enterprise
+  hostname). An exported `GITHUB_TOKEN` takes precedence over the CLI login.
+- If you use `.netrc`, check the machine name. GitHub.com API calls look up
+  [`api.github.com`](providers.md#github-and-github-enterprise).
 - The message lists what each source answered; `exit status 128` is
   `git credential fill` finding nothing.
 - `authorization failed` means the token was refused: check its scopes and expiry.

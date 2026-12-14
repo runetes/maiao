@@ -22,12 +22,14 @@ func CredentialGetterForProvider(providerType string) CredentialGetter {
 
 	getters := []CredentialGetter{
 		&EnvToken{PasswordKey: cfg.passwordKey, UsernameKey: cfg.usernameKey},
-		&Netrc{},
-		&GitCredentials{GitPath: "git"},
 	}
+	if providerType == "github" {
+		getters = append(getters, &GitHubCLI{})
+	}
+	getters = append(getters, &Netrc{}, &GitCredentials{GitPath: "git"})
 
-	// Last in the chain: the password manager is the only getter that asks the
-	// user for credentials, so it must run only once nothing else has answered.
+	// Last in the chain: prompt to store a credential only after all other
+	// sources (including Git credential helpers) fail.
 	if kr, ok := keyringGetter(KeyringModeFromGitConfig()); ok {
 		getters = append(getters, kr)
 	}
