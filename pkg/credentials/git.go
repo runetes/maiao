@@ -2,9 +2,11 @@ package credentials
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os/exec"
 	"strings"
+	"time"
 )
 
 var run = realRun
@@ -13,10 +15,18 @@ type runOpts struct {
 	path  string
 	args  []string
 	stdin string
+	ctx   context.Context
 }
 
 func realRun(opts runOpts) (string, error) {
-	cmd := exec.Command(opts.path, opts.args...)
+	var cmd *exec.Cmd
+	if opts.ctx == nil {
+		cmd = exec.Command(opts.path, opts.args...)
+	} else {
+		cmd = exec.CommandContext(opts.ctx, opts.path, opts.args...)
+		// Bound cleanup if a descendant keeps the stdout pipe open.
+		cmd.WaitDelay = 250 * time.Millisecond
+	}
 	b := bytes.Buffer{}
 	cmd.Stdout = &b
 	if opts.stdin != "" {

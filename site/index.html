@@ -140,10 +140,10 @@ created PR https://github.com/o/r/pull/103
           <p>From a clone, <code>go build -o git-review ./cmd/maiao</code> does the same. On macOS, keep cgo enabled or the binary has no Keychain support.</p>
 
           <h3>Your first review</h3>
-          <p>Install the hook once for every repository, set a token, and check the install:</p>
+          <p>Install the hook once for every repository, sign in to GitHub, and check the install:</p>
 <pre><code><span class="prompt">$ </span>git review version
 <span class="prompt">$ </span>git review install --global
-<span class="prompt">$ </span>export GITHUB_TOKEN=ghp_...</code></pre>
+<span class="prompt">$ </span>gh auth login --hostname github.com</code></pre>
           <p><code>--global</code> sets <code>init.templateDir</code> and <code>maiao.autoInstallHook</code>, so new and existing repositories get the hook. Plain <code>git review install</code> covers the current repository only. An existing clone gets the global hook on its first <code>git review</code>, so install it there before your first commit. In a clone whose <code>origin</code> is on your forge:</p>
 <pre><code><span class="prompt">$ </span>git review install
 <span class="prompt">$ </span>git switch -c auth
@@ -228,6 +228,7 @@ created PR https://github.com/o/r/pull/103
           <p>The first source that answers wins:</p>
           <ol class="steps">
             <li><strong>Environment.</strong> The variable in the table above.</li>
+            <li><strong>GitHub CLI (GitHub only).</strong> The current token from <code>gh auth token</code> for the host you signed in to.</li>
             <li><strong>Netrc.</strong> <code>$HOME/.netrc</code>.</li>
             <li><strong>Git.</strong> Your credential helpers, through <code>git credential fill</code>.</li>
             <li><strong>Password manager.</strong> Keychain, secret-service, KWallet, pass or Windows Credential Manager. maiao asks once and stores the answer.</li>
@@ -290,7 +291,7 @@ machine github.com
               <thead><tr><th scope="col">You see</th><th scope="col">Cause and fix</th></tr></thead>
               <tbody>
                 <tr><td>Commits have no <code>Change-Id</code></td><td>Run <code>git review install</code>. Check where git looks with <code>git rev-parse --git-path hooks/commit-msg</code>; <code>core.hooksPath</code> moves it.</td></tr>
-                <tr><td><code>unable to find token for api.github.com</code></td><td>Set <code>GITHUB_TOKEN</code>, or add the <code>api.github.com</code> netrc entry.</td></tr>
+                <tr><td><code>unable to find token for api.github.com</code></td><td>Sign in with <code>gh auth login</code>, set <code>GITHUB_TOKEN</code>, or add the <code>api.github.com</code> netrc entry.</td></tr>
                 <tr><td><code>unmatched fixups</code></td><td>A <code>fixup!</code> title matches no commit in the stack. Recreate it with the right SHA.</td></tr>
                 <tr><td><code>merge commits are not supported</code></td><td>Replace merges with <code>git rebase origin/main</code>.</td></tr>
                 <tr><td><code>multiple URLs not supported</code></td><td>Leave one URL on the remote: <code>git remote set-url origin URL</code>.</td></tr>

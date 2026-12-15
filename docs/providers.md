@@ -40,25 +40,36 @@ If you use several self-hosted forges, set the key per repository.
 maiao tries these in order and uses the first that answers:
 
 1. the forge's environment variable,
-2. `$HOME/.netrc`,
-3. `git credential fill` (your Git credential helpers),
-4. the system password manager.
+2. `gh auth token` (GitHub only),
+3. `$HOME/.netrc`,
+4. `git credential fill` (your Git credential helpers),
+5. the system password manager.
 
 `$HOME` is the one the command runs with, which in a container, under `sudo` or
 in CI may not be your own.
 
-If step 3 finds nothing and you are at a terminal, Git itself prompts for a
-username and password before maiao reaches step 4.
+If `git credential fill` finds nothing and you are at a terminal, Git itself
+prompts for a username and password before maiao reaches the password manager.
 `export GIT_TERMINAL_PROMPT=0` stops that.
 
 ## GitHub and GitHub Enterprise
 
+With [GitHub CLI](https://cli.github.com/) installed, sign in with:
+
 ```bash
-export GITHUB_TOKEN=...
+gh auth login --hostname github.com
 ```
 
-Create a token with the `repo` scope at
-[github.com/settings/tokens](https://github.com/settings/tokens).
+Use your Enterprise hostname instead of `github.com` if applicable. Unless
+`GITHUB_TOKEN` is set, maiao asks `gh` for the host's current token when it
+creates an API client or authenticates Git over HTTPS. There is no token to
+copy into maiao or `.netrc`. The usual GitHub CLI token variables, including
+`GH_TOKEN` and `GH_ENTERPRISE_TOKEN` for their respective hosts, also take
+precedence over `.netrc`. If `gh` is unavailable, has no token, or times out
+after five seconds, maiao tries the remaining sources.
+
+To supply a token directly instead, set `GITHUB_TOKEN` to a token with the
+`repo` scope from [github.com/settings/tokens](https://github.com/settings/tokens).
 
 For github.com the API credential is looked up under **`api.github.com`**, and
 Git over HTTPS under `github.com`. In `.netrc` you need both:

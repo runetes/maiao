@@ -11,7 +11,7 @@ and IDs will differ.
 
 ```bash
 git review install --global
-export GITHUB_TOKEN=ghp_...
+gh auth login --hostname github.com
 ```
 
 For another forge, see [Providers and authentication](providers.md). The first

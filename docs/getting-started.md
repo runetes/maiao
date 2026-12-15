@@ -30,7 +30,8 @@ from your first commit, also run `git review install` there.
 
 ## 2. Provide a token
 
-Export the variable for your forge:
+For GitHub, sign in with `gh auth login --hostname github.com`. Alternatively,
+export the variable for your forge:
 
 ```bash
 export GITHUB_TOKEN=...    # GITLAB_TOKEN, GITEA_TOKEN, FORGEJO_TOKEN, ...
