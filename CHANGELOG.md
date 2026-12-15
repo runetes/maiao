@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.9.0](https://github.com/runetes/maiao/compare/maiao-v1.8.1...maiao-v1.9.0) (2026-12-15)
+
+
+### Features
+
+* use GitHub CLI credentials for GitHub auth ([#115](https://github.com/runetes/maiao/issues/115)) ([576d6c1](https://github.com/runetes/maiao/commit/576d6c194fe56ad82036c7cc6a617a097f4c2c0a))
+
+
+### Bug Fixes
+
+* fetch the upstream Gerrit hook with a GET ([#107](https://github.com/runetes/maiao/issues/107)) ([6e67e92](https://github.com/runetes/maiao/commit/6e67e927b2cebf37d3d763d6efdba20ee5db6e95))
+
 ## [1.8.1](https://github.com/runetes/maiao/compare/maiao-v1.8.0...maiao-v1.8.1) (2026-09-28)
 
 
