@@ -69,7 +69,7 @@ func TestPushLetsGitRunPostReceive(t *testing.T) {
 	hook := fmt.Sprintf("#!/bin/sh\nsleep %d\ntouch '%s'\n", int(hookRuntime.Seconds()), marker)
 	require.NoError(t, os.WriteFile(filepath.Join(bare, "hooks", "post-receive"), []byte(hook), 0700))
 
-	_, err := reviewOverSSH(t, server.URL("owner/repo.git"))
+	_, err := sendOneChange(t, server.URL("owner/repo.git"))
 
 	require.NoError(t, err)
 	assert.Equal(t, hookCompleted, hookOutcome(t, outcome))

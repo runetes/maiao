@@ -32,16 +32,15 @@ const (
 	hookAbandoned = "post-receive abandoned: the client closed the session before the server ended it"
 )
 
-// reviewOverSSH sends a one-change review to remoteURL, which a server set up
+// sendOneChange sends a one-change review to remoteURL, which a server set up
 // beforehand answers.
-func reviewOverSSH(t *testing.T, remoteURL string) (*Result, error) {
+func sendOneChange(t *testing.T, remoteURL string) (*Result, error) {
 	t.Helper()
 	dir := testutil.InitRepo(t)
 	base := testutil.CmdOutput(t, "git", "-C", dir, "rev-parse", "HEAD")
 	head := testutil.CommitFile(t, dir, "change", "content", "change\n\nChange-Id: I111")
 	testutil.Cmd(t, "git", "-C", dir, "config", "maiao.provider", "gitea")
-	// A push over SSH needs no token, and the developer's keyring is not the
-	// test's to open.
+	// The developer's keyring is not the test's to open.
 	testutil.Cmd(t, "git", "-C", dir, "config", "maiao.keyring", "disabled")
 	testutil.Cmd(t, "git", "-C", dir, "remote", "add", "origin", remoteURL)
 	repo, err := git.PlainOpen(dir)
@@ -92,7 +91,7 @@ func TestAFailureToConnectOverSSHIsStillOfferedAHostKeyFix(t *testing.T) {
 		return os.WriteFile(knownHosts, []byte(server.KnownHostsLine(server.HostKey())), 0600)
 	}
 
-	_, err := reviewOverSSH(t, server.URL("owner/repo.git"))
+	_, err := sendOneChange(t, server.URL("owner/repo.git"))
 
 	require.NoError(t, err, "the push is retried once the key is recorded")
 	require.Len(t, offered, 1)
@@ -124,7 +123,7 @@ func TestPushLetsTheServerFinishAfterReportingSuccess(t *testing.T) {
 	})
 	server.IsolateHome(t)
 
-	_, err := reviewOverSSH(t, server.URL("owner/repo.git"))
+	_, err := sendOneChange(t, server.URL("owner/repo.git"))
 
 	require.NoError(t, err)
 	assert.Equal(t, hookCompleted, hookOutcome(t, outcome))
