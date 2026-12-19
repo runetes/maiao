@@ -349,6 +349,54 @@ func (b *BaseClient) listPRs(ctx context.Context, head string) ([]pullRequest, e
 	return matching, nil
 }
 
+// PushRecorded reports whether Gitea has processed the push of sha to head.
+//
+// Gitea acts on a push from its post-receive hook. When that never ran, git holds the
+// new commit while either the branch is unknown to Gitea, or refs/pull/N/head, which
+// the pull request page and its checks follow, stays behind. The sha in the pull
+// request's own answer cannot tell: it is read from the branch.
+// https://docs.gitea.com/api/1.27/operations/repo-get-pull-request
+// https://docs.gitea.com/api/1.27/operations/repo-list-git-refs
+func (b *BaseClient) PushRecorded(ctx context.Context, pr *api.PullRequest, head, sha string) (bool, error) {
+	var found pullRequest
+	if err := b.getJSON(ctx, fmt.Sprintf("%s/repos/%s/%s/pulls/%s", b.APIBase, b.Owner, b.Repository, pr.ID), &found); err != nil {
+		return false, err
+	}
+	if found.Head.Ref != head {
+		return false, nil
+	}
+	var refs []struct {
+		Ref    string `json:"ref"`
+		Object struct {
+			SHA string `json:"sha"`
+		} `json:"object"`
+	}
+	ref := fmt.Sprintf("refs/pull/%s/head", pr.ID)
+	if err := b.getJSON(ctx, fmt.Sprintf("%s/repos/%s/%s/git/%s", b.APIBase, b.Owner, b.Repository, ref), &refs); err != nil {
+		return false, err
+	}
+	// The endpoint matches by prefix.
+	for _, r := range refs {
+		if r.Ref == ref {
+			return r.Object.SHA == sha, nil
+		}
+	}
+	return false, nil
+}
+
+func (b *BaseClient) getJSON(ctx context.Context, reqURL string, out interface{}) error {
+	resp, err := b.doRequest(ctx, http.MethodGet, reqURL)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		respBody, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("GET %s: %s %s", reqURL, resp.Status, string(respBody))
+	}
+	return json.NewDecoder(resp.Body).Decode(out)
+}
+
 func containsOpen(prs []pullRequest) bool {
 	for _, pr := range prs {
 		if giteaState(pr) == api.PullRequestOpen {
