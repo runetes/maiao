@@ -158,6 +158,10 @@ understand every option. If your config has one it does not (for example
 the whole file and uses the SSH agent only. `-v 3` says when this happens. Move
 the option under the hosts that need it, or `ssh-add` your key.
 
+That applies to what maiao itself does: fetching, and the host key checks below. The
+push is `git push`, run with your own `ssh`, so it follows your whole configuration,
+`ProxyJump` included, and it waits for the server to finish as `git push` does.
+
 ### Host keys
 
 For a host missing from `~/.ssh/known_hosts`, maiao offers to add it with
