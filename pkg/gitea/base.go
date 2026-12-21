@@ -32,11 +32,16 @@ type pullRequest struct {
 	// https://docs.gitea.com/api/1.27/operations/repo-list-pull-requests
 	State  string `json:"state"`
 	Merged bool   `json:"merged"`
-	Head   struct {
-		Ref string `json:"ref"`
+	// Head.Ref is refs/pull/N/head for a branch Gitea does not know, whether deleted or
+	// pushed without Gitea processing the push. Label keeps the branch name.
+	Head struct {
+		Ref    string `json:"ref"`
+		Label  string `json:"label"`
+		RepoID int64  `json:"repo_id"`
 	} `json:"head"`
 	Base struct {
-		Ref string `json:"ref"`
+		Ref    string `json:"ref"`
+		RepoID int64  `json:"repo_id"`
 	} `json:"base"`
 }
 
@@ -319,7 +324,10 @@ func (b *BaseClient) listPRs(ctx context.Context, head string) ([]pullRequest, e
 			return nil, err
 		}
 		for _, pr := range rows {
-			if pr.Head.Ref == head {
+			// By label too, or a pull request whose branch Gitea lost is invisible and
+			// creating its replacement answers 409 for ever. The label carries no owner,
+			// so only for a pull request from this repository: not a fork's.
+			if pr.Head.Ref == head || (pr.Head.Label == head && pr.Head.RepoID == pr.Base.RepoID) {
 				matching = append(matching, pr)
 			}
 		}
