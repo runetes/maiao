@@ -28,6 +28,11 @@ type giteaForge struct {
 	repo    string
 	user    string
 	token   string
+	// name is what the forge is called in subtest names, and tokenVar the environment
+	// variable maiao reads its token from. Both default to Gitea's, for the tests that
+	// predate Forgejo being driven too.
+	name     string
+	tokenVar string
 }
 
 func newGiteaForge() (forge, string) {
@@ -62,7 +67,12 @@ func newGiteaForge() (forge, string) {
 	}, ""
 }
 
-func (g *giteaForge) Name() string      { return "gitea" }
+func (g *giteaForge) Name() string {
+	if g.name != "" {
+		return g.name
+	}
+	return "gitea"
+}
 func (g *giteaForge) RemoteURL() string { return "https://" + g.host + "/" + g.slug + ".git" }
 func (g *giteaForge) CloneURL() string {
 	return "https://" + url.UserPassword(g.user, g.token).String() + "@" + g.host + "/" + g.slug + ".git"
@@ -77,6 +87,9 @@ func (g *giteaForge) Secrets() []string { return []string{g.token} }
 // GitConfig names the provider, because a self-hosted Gitea is not a host maiao can
 // recognise from its name.
 func (g *giteaForge) GitConfig() [][2]string {
+	if g.name == "forgejo" {
+		return [][2]string{{"maiao.provider", "forgejo"}}
+	}
 	return [][2]string{{"maiao.provider", "gitea"}}
 }
 
