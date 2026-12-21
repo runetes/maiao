@@ -462,7 +462,7 @@ func sendPrs(ctx context.Context, repo lgit.Repository, options ReviewOptions, b
 		Auth:       &credentials.GitAuth{Credentials: credGetter, Endpoint: endpoint},
 		Force:      true,
 	}
-	err = retryAfterHostKeyFix(endpoint.Host, func() error { return repo.Push(pushOpts) })
+	err = retryAfterHostKeyFix(endpoint.Host, func() error { return push(repo, pushOpts) })
 	if err != nil && err != git.NoErrAlreadyUpToDate {
 		return nil, parkingNote(err, parked, options.Branch)
 	}

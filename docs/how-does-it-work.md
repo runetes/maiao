@@ -99,6 +99,26 @@ and registers the stack again at the end of the run, in the new order. Pull
 requests that cannot be unstacked, such as those queued for merge, keep their base
 and the run stops as described above.
 
+## Pushing over SSH
+
+git reports a push successful *before* it runs `post-receive`, and that hook is where
+Gitea and Forgejo record what was pushed. They tie the process serving the push to the
+SSH session and kill it when the client closes the session. go-git closes the session
+and the connection as soon as it has decoded the report, in an internal package with no
+hook before it (`plumbing/transport/internal/common`, `ReceivePack`, in 5.16.2 and
+5.19.4). The branch then exists in git and not in the forge: its branches API answers
+404 and a later push does not update the pull request.
+
+So over SSH `push` (`pkg/maiao/sshpush.go`) runs `git push` in the repository. git and
+the `ssh` it starts wait for the server to end the session, as they do for any push, and
+maiao carries no SSH connection code of its own. The credentials of the review are not
+used for the push: `ssh` finds keys, agent and configuration as it does for git. A ref
+which must still be where the review left it is pushed with `--force-with-lease`, and
+the others with a leading `+`, because a plain `--force` would override the lease.
+
+Other remotes are pushed with go-git. Whether an HTTP push has the same problem on
+Gitea is not established.
+
 ## Parallel runs
 
 Worktrees share one config file, where maiao caches the stacks API probe. Two
