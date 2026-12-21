@@ -116,8 +116,13 @@ used for the push: `ssh` finds keys, agent and configuration as it does for git.
 which must still be where the review left it is pushed with `--force-with-lease`, and
 the others with a leading `+`, because a plain `--force` would override the lease.
 
-Other remotes are pushed with go-git. Whether an HTTP push has the same problem on
-Gitea is not established.
+Over HTTP(S) the push is `git push` too, given the credential of the review through a
+credential helper which reads it from the environment of that one command, so it is on
+neither the command line nor in a file. With no credential, go-git pushes. Whether an
+HTTP push can lose a branch is not established: go-git's own HTTPS push recorded every
+branch in 5 of 5 reviews against Gitea 28.4.0. It waits for the server as the SSH push
+does, which is what a forge that kills the work when the client leaves would need.
+Other remotes are pushed with go-git.
 
 ## Parallel runs
 
