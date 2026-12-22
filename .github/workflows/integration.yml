@@ -1,0 +1,48 @@
+name: Integration
+
+# Drives the real `git review` binary against live GitLab, Codeberg, Gitea and
+# Bitbucket, authenticating with an API token and with an SSH key (test/e2e,
+# TestReviewAuthenticatesWith). It needs the repository's secrets, which GitHub withholds
+# from pull requests of forks and from Dependabot, so it runs on main and on demand
+# and, for pull requests, only when they come from this repository.
+
+on:
+  push:
+    branches:
+    - "main"
+  pull_request:
+    branches: "*"
+  workflow_dispatch:
+
+# The throwaway repositories are shared, and so is each forge's rate limit.
+concurrency:
+  group: integration
+  cancel-in-progress: false
+
+jobs:
+  authentication:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: Test token and SSH key authentication on every provider
+      env:
+        # A missing secret fails the job instead of skipping its subtests.
+        MAIAO_TEST_REQUIRE_ALL: "1"
+        GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+        GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        BITBUCKET_TOKEN: ${{ secrets.BITBUCKET_TOKEN }}
+        # The e-mail of the account that owns an Atlassian API token, which Bitbucket
+        # wants as the basic-auth user name. Unset, the test falls back to
+        # x-token-auth, which only a repository or workspace access token accepts.
+        BITBUCKET_USERNAME: ${{ secrets.BITBUCKET_USERNAME }}
+        MAIAO_TEST_SSH_PRIVATE_KEY: ${{ secrets.MAIAO_TEST_SSH_PRIVATE_KEY }}
+      run: go test -tags e2e -count=1 -timeout 15m -run TestReviewAuthenticatesWith -v ./test/e2e/

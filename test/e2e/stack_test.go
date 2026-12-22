@@ -63,6 +63,8 @@ type stack struct {
 	home          string
 	defaultBranch string
 	changes       []change
+	// extraEnv is added to every command's environment, after the defaults, so it wins.
+	extraEnv []string
 }
 
 // redact removes every credential from text before it is logged.
@@ -121,6 +123,13 @@ type reviewResult struct {
 // once — never contend for the same branch or pull request.
 func newStack(t *testing.T, f forge, n int) *stack {
 	t.Helper()
+	return newStackWith(t, f, n, authNetrc)
+}
+
+// newStackWith is newStack with the way maiao is given its credentials chosen: see
+// authMode.
+func newStackWith(t *testing.T, f forge, n int, mode authMode) *stack {
+	t.Helper()
 	dir := t.TempDir()
 	s := &stack{
 		t: t, forge: f,
@@ -130,18 +139,36 @@ func newStack(t *testing.T, f forge, n int) *stack {
 	if err := os.MkdirAll(s.home, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	// 0600, as netrc requires, and inside a HOME this test owns: maiao's credential
-	// lookup is per host and reads ~/.netrc, so this is how it authenticates without
-	// anything being true of the machine.
-	if err := os.WriteFile(filepath.Join(s.home, ".netrc"),
-		[]byte(strings.Join(f.Netrc(), "\n")+"\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
 
-	s.run(dir, "git", "clone", "--quiet", f.CloneURL(), s.dir)
+	remote := f.RemoteURL()
+	switch mode {
+	case authNetrc:
+		// 0600, as netrc requires, and inside a HOME this test owns: maiao's credential
+		// lookup is per host and reads ~/.netrc, so this is how it authenticates without
+		// anything being true of the machine.
+		if err := os.WriteFile(filepath.Join(s.home, ".netrc"),
+			[]byte(strings.Join(f.Netrc(), "\n")+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		s.run(dir, "git", "clone", "--quiet", f.CloneURL(), s.dir)
+	case authToken:
+		// No .netrc: the token reaches maiao through the provider's own environment
+		// variable, which is the path under test.
+		a := f.(authForge)
+		s.extraEnv = a.TokenEnv()
+		s.clone(dir, f.CloneURL())
+	case authSSH:
+		// Only the key: no .netrc and no agent, so a push that works can only have been
+		// authenticated by it. The API token is still needed, because pull requests are
+		// created over the API whatever the remote is.
+		a := f.(authForge)
+		s.extraEnv = append(a.TokenEnv(), s.setUpSSH(a)...)
+		remote = a.SSHURL()
+		s.clone(dir, remote)
+	}
 	// The remote must not carry the credential: maiao derives the API host from it, and
-	// the .netrc above is what authenticates the push.
-	s.run(s.dir, "git", "remote", "set-url", "origin", f.RemoteURL())
+	// the credential source above is what authenticates the push.
+	s.run(s.dir, "git", "remote", "set-url", "origin", remote)
 	s.run(s.dir, "git", "config", "user.name", "maiao end-to-end test")
 	s.run(s.dir, "git", "config", "user.email", "maiao-e2e@example.invalid")
 	// Nothing here may reach the OS keyring: there is no terminal for it to prompt on,
@@ -210,9 +237,10 @@ func (s *stack) review(label string) (reviewResult, error) {
 // Use the fixture's .netrc, not the developer's GitHub CLI credentials. The
 // terminal prompt is off so a missing credential fails instead of hanging.
 func (s *stack) env() []string {
-	return append(os.Environ(), "HOME="+s.home, "GIT_TERMINAL_PROMPT=0",
+	base := append(os.Environ(), "HOME="+s.home, "GIT_TERMINAL_PROMPT=0",
 		"GH_CONFIG_DIR="+filepath.Join(s.home, "gh"),
 		"GH_TOKEN=", "GITHUB_TOKEN=", "GH_ENTERPRISE_TOKEN=", "GITHUB_ENTERPRISE_TOKEN=")
+	return append(base, s.extraEnv...)
 }
 
 // run executes a command in dir and returns its output, failing the test — with every
