@@ -9,7 +9,7 @@ require (
 	// Instead, we must use the graphQL client and in particular, for which there is a dedicated function in
 	// the official GitHub CLI client.
 	github.com/cli/go-gh/v2 v2.17.1
-	github.com/go-git/go-git/v5 v5.19.4
+	github.com/go-git/go-git/v5 v5.19.5
 	github.com/google/go-github/v90 v90.0.0
 	github.com/google/uuid v1.6.0
 	github.com/guseggert/pkggodev-client v0.0.0-20211029144512-2df8afe3ebe4
